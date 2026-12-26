@@ -49,6 +49,9 @@ def default_state() -> dict:
         "dispatch": None,
         "connector_log": [],
         "boots": [],
+        "wakes": 0,
+        "last_request_ts": None,
+        "last_wake_at": None,
         "turns": 0,
         "last_seen": None,
     }

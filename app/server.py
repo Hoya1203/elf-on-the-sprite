@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time as _time
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -62,8 +63,28 @@ def ensure_boot() -> None:
     store.update(_apply)
 
 
+WAKE_GAP_S = 60  # a request after this much quiet counts as a wake from sleep
+
+
+def note_request() -> None:
+    """Count wakes: a request that arrives after the Sprite was quiet (asleep)."""
+    now = _time.time()
+    st = store.load()
+    last = st.get("last_request_ts")
+    wake = last is None or (now - float(last)) >= WAKE_GAP_S
+
+    def _apply(state):
+        state["last_request_ts"] = now
+        if wake:
+            state["wakes"] = int(state.get("wakes") or 0) + 1
+            state["last_wake_at"] = now_iso()
+
+    store.update(_apply)
+
+
 def snapshot() -> dict:
     ensure_boot()
+    note_request()
     st = store.load()
     gh = conns.github_status()
     fly = conns.fly_status()
@@ -77,6 +98,8 @@ def snapshot() -> dict:
             "name": os.environ.get("ELF_SPRITE_NAME", "elf"),
             "boot_id": (read_boot_id() or "")[:8],
             "boots": len(st.get("boots", [])),
+            "wakes": int(st.get("wakes") or 0),
+            "last_wake_at": st.get("last_wake_at"),
             "boots_seen": [
                 {"boot_id": b["boot_id"][:8], "first_seen": b["first_seen"]}
                 for b in st.get("boots", [])

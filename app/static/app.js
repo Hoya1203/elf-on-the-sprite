@@ -130,7 +130,7 @@
   function renderAll() {
     if (!STATE) return;
     const s = STATE.sprite || {};
-    els.statusText.textContent = `Sprite "${s.name || 'elf'}" · awake · boot ${s.boot_id || '—'}… · ${s.boots || 0} wake(s) remembered`;
+    els.statusText.textContent = `Sprite "${s.name || 'elf'}" · awake · boot ${s.boot_id || '—'}… · ${s.wakes || 0} wake(s) remembered`;
     els.chatMeta.textContent = `${(STATE.stats && STATE.stats.turns) || 0} turn(s) handled`;
     renderDispatch();
     renderTasks();
@@ -377,8 +377,8 @@
     };
 
     row('Sprite', `${s.name || 'elf'} · Fly.io Sprites 2 · sleeps when idle, wakes on a request or a schedule`);
-    row('Boot', `${s.boot_id || '—'}… · ${s.boots || 0} boot(s) remembered on disk` +
-      (!s.uptime_s ? '' : ` · up ${Math.floor(s.uptime_s / 60)}m ${s.uptime_s % 60}s since last wake`));
+    row('Boot', `${s.boot_id || '—'}… · ${s.boots || 1} boot id(s) · ${s.wakes || 0} wake(s) after sleep` +
+      (!s.uptime_s ? '' : ` · up ${Math.floor(s.uptime_s / 60)}m ${s.uptime_s % 60}s since last boot`));
 
     const ghVal = el('span');
     if (gh.connected) {
