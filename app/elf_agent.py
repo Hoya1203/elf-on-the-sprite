@@ -210,7 +210,7 @@ def _find_task(state: dict, ref: str | None, words: str | None, include_done: bo
 
 
 # --------------------------------------------------------------------------- dispatch
-def _pick_note(overdue: list, due_today: list, soon: list, open_tasks: list, gh: dict | None) -> str:
+def _pick_note(overdue: list, due_today: list, soon: list, later: list, open_tasks: list, gh: dict | None) -> str:
     if overdue:
         t = overdue[0]
         return f"Start with #{t['id']} “{t['text']}” — it's been waiting the longest. One thing off the list beats a perfect plan."
@@ -220,6 +220,9 @@ def _pick_note(overdue: list, due_today: list, soon: list, open_tasks: list, gh:
     if soon:
         t = soon[0]
         return f"Nothing is due today. #{t['id']} “{t['text']}” is next on the horizon — a ten-minute start would be a lovely present for future you."
+    if later:
+        t = later[0]
+        return f"Nothing is due today. #{t['id']} “{t['text']}” is up on {fmt_date(t['due'])} — plenty of time, and an early start never hurts."
     if open_tasks:
         return "Nothing is dated yet. Pick one item from the List and give it a day — `add ... by Friday` works."
     return "The List is clear. Cocoa's on me. Add something with `add ...` or just enjoy the quiet."
@@ -255,6 +258,10 @@ def build_dispatch(store, conns, trigger: str = "on demand", now: datetime | Non
     due_today = [t for t in open_tasks if t.get("due") == today.isoformat()]
     soon = sorted(
         [t for t in open_tasks if t.get("due") and today < date.fromisoformat(t["due"]) <= today + timedelta(days=3)],
+        key=lambda t: t["due"],
+    )
+    later = sorted(
+        [t for t in open_tasks if t.get("due") and date.fromisoformat(t["due"]) > today + timedelta(days=3)],
         key=lambda t: t["due"],
     )
     undated = [t for t in open_tasks if not t.get("due")]
@@ -301,11 +308,12 @@ def build_dispatch(store, conns, trigger: str = "on demand", now: datetime | Non
         "overdue": [task_public(t) for t in overdue],
         "today": [task_public(t) for t in due_today],
         "soon": [task_public(t) for t in soon],
+        "later": [task_public(t) for t in later],
         "undated": [task_public(t) for t in undated],
         "done_count": len(done),
         "open_count": len(open_tasks),
         "github": gh_summary,
-        "note": _pick_note(overdue, due_today, soon, open_tasks, gh),
+        "note": _pick_note(overdue, due_today, soon, later, open_tasks, gh),
         "trace": trace,
     }
 
@@ -344,6 +352,8 @@ def dispatch_text(d: dict) -> str:
         lines.append("Today: " + " · ".join(f"#{t['id']} {t['text']}" for t in d["today"]))
     if d["soon"]:
         lines.append("Next 3 days: " + " · ".join(f"#{t['id']} {t['text']} ({due_label(t['due'], today)})" for t in d["soon"]))
+    if d.get("later"):
+        lines.append("Later: " + " · ".join(f"#{t['id']} {t['text']} ({due_label(t['due'], today)})" for t in d["later"][:4]) + (" …" if len(d["later"]) > 4 else ""))
     if d["undated"]:
         lines.append(f"Waiting (no date): {len(d['undated'])} → " + " · ".join(f"#{t['id']} {t['text']}" for t in d["undated"][:3]) + (" …" if len(d["undated"]) > 3 else ""))
     gh = d.get("github")

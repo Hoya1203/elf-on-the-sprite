@@ -221,11 +221,13 @@ class TestDispatch(Base):
         self.say("add overdue thing by Dec 20")
         self.say("add today thing by today")
         self.say("add soon thing by Dec 28")
+        self.say("add later thing by 2027-01-05")
         self.say("add someday thing")
         d = build_dispatch(self.store, self.conns, trigger="07:00 automation", now=NOW)
         self.assertEqual([t["text"] for t in d["overdue"]], ["overdue thing"])
         self.assertEqual([t["text"] for t in d["today"]], ["today thing"])
         self.assertEqual([t["text"] for t in d["soon"]], ["soon thing"])
+        self.assertEqual([t["text"] for t in d["later"]], ["later thing"])
         self.assertEqual([t["text"] for t in d["undated"]], ["someday thing"])
         self.assertEqual(d["season"]["hackmas_day"], 1)
         self.assertEqual(d["season"]["days_to_new_year"], 6)
@@ -236,6 +238,7 @@ class TestDispatch(Base):
         text = dispatch_text(d)
         self.assertIn("Hack-mas Day 1", text)
         self.assertIn("Due now: #1 overdue thing", text)
+        self.assertIn("Later: #4 later thing", text)
         self.assertIn("Pip's note:", text)
 
         # saved on disk

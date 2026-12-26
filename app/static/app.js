@@ -181,7 +181,7 @@
     }
     if (season.childNodes.length) body.appendChild(season);
 
-    const openTotal = (d.overdue || []).length + (d.today || []).length + (d.soon || []).length + (d.undated || []).length;
+    const openTotal = (d.overdue || []).length + (d.today || []).length + (d.soon || []).length + (d.later || []).length + (d.undated || []).length;
     if (openTotal === 0) {
       body.appendChild(el('p', 'dempty', 'The List is clear ✓ — add something and Pip will fold it into the next dispatch.'));
     } else {
@@ -189,6 +189,7 @@
       else body.appendChild(el('p', 'dempty', 'Nothing overdue ✓'));
       if ((d.today || []).length) addDispatchGroup(body, 'Due today', 'today', d.today);
       if ((d.soon || []).length) addDispatchGroup(body, 'Next 3 days', 'soon', d.soon);
+      if ((d.later || []).length) addDispatchGroup(body, `Later — ${d.later.length} dated further out`, 'soon', d.later.slice(0, 4));
       if ((d.undated || []).length) addDispatchGroup(body, `Waiting — ${d.undated.length} without a date`, 'undated', d.undated.slice(0, 5));
     }
 
