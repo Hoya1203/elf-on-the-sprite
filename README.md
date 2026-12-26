@@ -213,6 +213,7 @@ docs/
 ## Evidence from the live Sprite (2026-12-26, KST)
 
 - Sprite `elf` — Sprites 2, `running`, label `app:elf`, public URL `https://elf-caktm.sprites.app`, spend limit `$1.00` (≈ `$0.01` estimated usage so far).
+- **Sleep → wake verified:** the Sprite suspended after 2 minutes idle (`Last running 2026-12-26T08:48:32Z`); the next request woke it in **1.70 s** with the same boot id, uptime continuing, and the on-disk wake counter went 1 → 2 (header shows *“2 wake(s) remembered”*).
 - Service `http` — port 8080, `exposure: public`, process `/usr/bin/python3 /home/sprite/elf/app/server.py`.
 - Automation `morning-dispatch` — cron `0 22 * * *` UTC, last run `2026-12-26T08:19:45Z` (manual test) exit 0, next `2026-12-26T22:00:00Z` = 07:00 KST.
 - Connector `Fly.io Machines` (`custom_api`, read-only) — `match: connected`, policy `name_prefix: elf`, gateway call `GET /v1/apps?org_slug=… → 200` from inside the Sprite.
