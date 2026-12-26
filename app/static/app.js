@@ -210,7 +210,7 @@
     }
     if (ghLine.childNodes.length) body.appendChild(ghLine);
 
-    body.appendChild(el('blockquote', 'note', `“${d.note}” — Pip`));
+    body.appendChild(el('blockquote', 'note', `${d.note} — Pip`));
   }
 
   // ------------------------------------------------------------ tasks
