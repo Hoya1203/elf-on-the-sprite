@@ -2,17 +2,18 @@
 
 **Pip** is a tiny personal agent that lives on a [Fly.io Sprite](https://fly.io/sprites) — a hardware-isolated Linux computer with a durable disk that sleeps when idle and wakes when work arrives.
 
-Pip keeps your to-do list (**the List**), remembers facts in **the little book** on its own disk, wakes up on a schedule to write your **daily dispatch**, and reaches **GitHub through a Sprites connector** — the OAuth token stays in Fly.io and never enters the Sprite.
+Pip keeps your to-do list (**the List**), remembers facts in **the little book** on its own disk, wakes up on a schedule to write your **daily dispatch**, and reaches external APIs through **Sprites connectors** — the credential stays in Fly.io and never enters the Sprite.
 
 | | |
 |---|---|
 | **Live demo** | <https://elf-caktm.sprites.app> |
+| **Code** | <https://github.com/Hoya1203/elf-on-the-sprite> |
 | **Built for** | [Hack-mas 2026 (Fly.io)](https://fly.io/hackmas/) · Dec 26, 2026 – Jan 1, 2027 |
-| **Hack-mas checklist** | Runs on a Fly.io Sprite ✓ · Uses a Sprites connector (GitHub, through the gateway) ✓ |
-| **Stack** | Python 3 standard library only, vanilla HTML/CSS/JS — no build step, no external fonts, no API keys |
-| **Tests** | `python3 -m unittest discover -s tests -v` → 20 tests |
+| **Hack-mas checklist** | Runs on a Fly.io Sprite (Sprites 2) ✓ · Uses a Sprites connector through the gateway — **Fly.io Machines** (read-only, live on this Sprite) ✓ · a **GitHub** connector path is built in and switches on the moment a GitHub connection is added in the dashboard |
+| **Stack** | Python 3 standard library only, vanilla HTML/CSS/JS — no build step, no external fonts, no API keys on the Sprite |
+| **Tests** | `python3 -m unittest discover -s tests -v` → 22 tests |
 
-> **One-sentence pitch:** A personal elf that lives on a Sprite: it keeps your list, remembers on disk across sleeps, wakes itself at 7 a.m. to write your dispatch, and calls GitHub through a Sprites connector without ever holding the key.
+> **One-sentence pitch:** A personal elf that lives on a Sprite: it keeps your list, remembers on disk across sleeps, wakes itself at 7 a.m. to write your dispatch, and calls APIs through Sprites connectors without ever holding the key.
 
 ---
 
@@ -20,10 +21,10 @@ Pip keeps your to-do list (**the List**), remembers facts in **the little book**
 
 Open the live URL (the request wakes the sleeping Sprite in about a second — its files are right where it left them) and you get:
 
-- **Today's dispatch** — greeting, date, *Hack-mas Day N* / days to New Year, anything overdue, due today, due in the next three days, things waiting without a date, your latest GitHub activity, and one line of advice. Built on demand when you arrive, or by the 07:00 KST automation while you sleep.
-- **Ask Pip** — a small command bar. Every answer shows the agent trace: what Pip thought, which tool it called, what came back (including each GitHub gateway call with status and latency).
+- **Today's dispatch** — greeting, date, *Hack-mas Day N* / days to New Year, anything overdue, due today, due in the next three days, later, things waiting without a date, your latest GitHub activity (when the GitHub connector is connected), and one line of advice. Built on demand when you arrive, or by the **07:00 KST automation** while you sleep.
+- **Ask Pip** — a small command bar. Every answer shows the **agent trace**: what Pip thought, which tool it called, what came back (including each connector gateway call with status and latency).
 - **The List** — add tasks (`wrap gifts by Dec 30` — natural-language due dates are parsed), tick them off, delete them. Stored on the Sprite's disk.
-- **GitHub pulse** — recent public activity for the configured handle, pulled live through the Sprites connector gateway.
+- **Connectors** — on this Sprite the **Fly.io Machines** connector is live (read-only): `fly apps` calls the Machines API through the Sprites gateway. The **GitHub** pulse path is already built in: add the GitHub connector in the dashboard and it starts working with no redeploy, still with no token on the Sprite.
 - **Under the hood** — Sprite boot id, how many boots it remembers on disk, connector state, gateway URL, and the recent connector call log.
 - **🎄 Sweater mode** — a gloriously tacky theme toggle (a nod to the *Ugliest Sweater Award*). Off by default.
 
@@ -37,8 +38,9 @@ Open the live URL (the request wakes the sleeping Sprite in about a second — i
 | `remove 2` | drops a task |
 | `remember: I'm in Busan` | writes a fact to the little book (persisted on disk) |
 | `what do you remember` | reads the little book |
-| `github pulse` | calls GitHub through the Sprites connector gateway |
-| `build my dispatch` | builds today's dispatch: List + clock + GitHub |
+| `fly apps` | lists the apps in your Fly org via the **Fly.io Machines** Sprites connector (read-only) |
+| `github pulse` | calls GitHub through the Sprites connector gateway (once the GitHub connection is added) |
+| `build my dispatch` | builds today's dispatch: List + clock + connector |
 | `status` | Sprite facts, boot ids, connector state, last connector call |
 | `help` | the short list |
 
@@ -50,11 +52,32 @@ Pip is honest about being small: it is a transparent, rule-based tool-using agen
 
 1. **Plan → act → observe → reply loop.** Every chat turn is classified into an intent (plan), runs one or more tools (act), gets results (observe) and replies. The trace is returned to the UI and shown under each answer.
 2. **Tools, not hard-coded pages.**
-   `list.add` · `list.read` · `list.done` · `list.remove` · `memory.write` · `memory.read` · `connector.github` (github pulse) · `dispatch.build` · `clock.now` · `connector.status`
+   `list.add` · `list.read` · `list.done` · `list.remove` · `memory.write` · `memory.read` · `connector.fly_apps` · `connector.github_pulse` · `dispatch.build` · `clock.now` · `connector.status`
 3. **Persistent memory across sleeps.** Everything Pip knows is one JSON file on the Sprite's durable disk (`data/state.json`): tasks, facts, the latest dispatch, connector call log, and the kernel boot ids it has seen. The header's *"N wake(s) remembered"* is read from that file — proof the disk survives sleep and restart.
-4. **Scheduled autonomy.** A Sprite automation (`morning-dispatch`, cron `0 22 * * *` UTC = **07:00 KST**) wakes the sleeping Sprite, runs `app/dispatch_job.py`, writes the dispatch (List + GitHub via connector) and lets the Sprite go back to sleep.
-5. **Connector-mediated external action.** GitHub calls go to `http://sprite.internal/v1/gateway/github/<connection_id>/...` with **no `Authorization` header**. The Sprites gateway identifies the calling Sprite, applies the connector's access policy, attaches the stored OAuth credential and forwards to `api.github.com`. Pip's code and disk contain no GitHub token.
-6. **Honest failure.** If the connector is missing, restricted or the upstream errors, Pip says so in plain words (and shows the gateway status in the trace) instead of pretending.
+4. **Scheduled autonomy.** A Sprite automation (`morning-dispatch`, cron `0 22 * * *` UTC = **07:00 KST**) wakes the sleeping Sprite, runs `app/dispatch_job.py`, writes the dispatch and lets the Sprite go back to sleep.
+5. **Connector-mediated external action.** Calls go to `http://sprite.internal/v1/gateway/...` with **no `Authorization` header**. The Sprites gateway identifies the calling Sprite, applies the connector's access policy, attaches the stored credential and forwards the request. Pip's code and disk contain no credentials.
+6. **Honest failure.** If a connector is missing, restricted or the upstream errors, Pip says so in plain words (and shows the gateway status in the trace) instead of pretending.
+
+---
+
+## Connectors on this Sprite
+
+| Connector | Type | Access | Live? |
+|---|---|---|---|
+| **Fly.io Machines** (`api.machines.dev`) | Custom API · Fly.io org token (read-only) | name prefix `elf` → only this Sprite | ✅ connected — `GET /v1/apps?org_slug=… → 200 · ~100 ms`, response `{"total_apps":0,"apps":[]}` |
+| **GitHub** (`api.github.com`) | OAuth · Sprites by fly.io | name prefix `elf` | wired in code; connection not added to the org (adding it requires re-confirming the GitHub password on GitHub's consent screen, so it is left for the owner) |
+
+Verified from inside the Sprite:
+
+```
+$ sprite-env connectors find api.machines.dev
+{"match":"connected","name":"Fly.io Machines","provider":"custom_api",
+ "gateway":"http://sprite.internal/v1/gateway/custom_api/sR5v94RGW-QHPBnhJrRe4A",
+ "policy":{"name_prefix":"elf"},"upstream":"api.machines.dev"}
+
+$ curl -sS http://sprite.internal/v1/gateway/custom_api/sR5v94RGW-QHPBnhJrRe4A/v1/apps?org_slug=...
+{"total_apps":0,"apps":[]}          # HTTP 200 · no Authorization header sent
+```
 
 ---
 
@@ -63,7 +86,7 @@ Pip is honest about being small: it is a transparent, rule-based tool-using agen
 ```
 Fly.io organization (Free plan, $1 welcome credit)
 │
-├── Sprite "elf"  (Sprites 2 · durable root disk · auto-sleep when idle)
+├── Sprite "elf"  (Sprites 2 · durable root disk · auto-sleep after 2 min idle)
 │   ├── service `http`  →  python3 app/server.py  :8080
 │   │        public URL: https://elf-caktm.sprites.app   (wakes the Sprite on request)
 │   ├── automation `morning-dispatch`  ·  cron 0 22 * * * (UTC) = 07:00 KST
@@ -72,21 +95,30 @@ Fly.io organization (Free plan, $1 welcome credit)
 │   ├── /home/sprite/elf/data/     ← state.json (tasks, facts, dispatch, connector log, boots)
 │   └── no credentials anywhere on disk
 │
-└── Sprites connector gateway  http://sprite.internal/v1/gateway/github/<connection>
-         ├── Fly.io stores the GitHub OAuth credential for "Sprites by fly.io"
-         ├── access policy: only Sprites whose name starts with `elf`
-         └── forwards to https://api.github.com  (events, repos, profile)
+└── Sprites connector gateway  http://sprite.internal/v1/gateway/<provider>/<connection-id>/<path>
+         ├── Fly.io Machines (custom_api · sR5v94…): read-only org token held by Fly.io, prefix `elf`
+         ├── GitHub (github · OAuth): wired in code, connection pending the owner's consent
+         └── the gateway injects the credential — the Sprite never sees it
 ```
 
 ### Agent loop (what the UI trace shows)
 
 ```
-THINK      Intent: GitHub pulse via Sprites connector
-CONNECTOR  GET /users/Hoya1203/events/public?per_page=30 → 200 · 318 ms
-CONNECTOR  GET /users/Hoya1203/repos?sort=pushed&per_page=4 → 200 · 211 ms
-OBSERVE    12 public events → 5 lines
-Pip        • 2h ago · pushed 2 commits to Hoya1203/elf-on-the-sprite — “Add pixel elf”
+THINK      Intent: Fly.io Machines via Sprites connector
+CONNECTOR  GET /v1/apps?org_slug=346-… → 200 · 119 ms
+Pip        Fly.io Machines — read-only, through the Sprites connector gateway (no token on this Sprite):
+           • 0 apps in your Fly org — a clean slate. (I'm not a Machine myself: I live on a Sprite.)
 ```
+
+---
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Live page](docs/screenshots/01-live-hero.png) | ![fly apps through the connector gateway](docs/screenshots/02-fly-apps-connector-trace.png) |
+| The live Sprite at <https://elf-caktm.sprites.app> (Dec 26, 2026) | `fly apps` — the trace shows the gateway call |
+| ![Sweater mode](docs/screenshots/03-sweater-mode.png) | |
 
 ---
 
@@ -112,14 +144,19 @@ fly sprites exec -s elf -- sprite-env automation create morning-dispatch \
   --cron '0 22 * * *' --exec -- /usr/bin/python3 /home/sprite/elf/app/dispatch_job.py
 
 # 5. make the URL public (optional — by default only org admins can open it)
-fly sprites config update -s elf elf --url-auth public
+fly sprites config update -s elf --url-auth public
+
+# 6. optional safety cap
+fly sprites spend-limit set elf 1
 ```
 
-Then connect GitHub in the dashboard (no key goes into the Sprite):
+Then add a connector in the dashboard (no key goes into the Sprite):
 
-1. Fly.io dashboard → your org → **Sprites → Connectors → Add connector → GitHub**
-2. **Name prefix:** `elf` (only this Sprite may use the connection) → **Continue with GitHub** → authorize *Sprites by fly.io*
-3. Save the access policy. Inside the Sprite `sprite-env connectors find github` should now say `"match": "connected"`.
+1. Fly.io dashboard → your org → **Sprites → Connectors → Add connector**
+2. **Fly.io Machines** → *Read-only* → Generate token → Test connection → Name prefix `elf` → Add connector.
+   Inside the Sprite `sprite-env connectors find api.machines.dev` should say `"match": "connected"`.
+3. Optional: **GitHub** → Name prefix `elf` → Continue with GitHub → authorize *Sprites by fly.io* → save the policy.
+   (GitHub asks for your password again on its consent screen; the token then lives in Fly.io's connector store.)
 
 Environment knobs (all optional):
 
@@ -137,8 +174,8 @@ Environment knobs (all optional):
 |---|---|---|---|
 | GET | `/` | — | the single-page UI |
 | GET | `/health` | — | `{"ok": true, ...}` |
-| GET | `/api/state` | — | everything the UI renders (tasks, facts, dispatch, connector, sprite facts) |
-| POST | `/api/chat` | `{"message": "github pulse"}` | `{reply, trace[], state_changed, state}` |
+| GET | `/api/state` | — | everything the UI renders (tasks, facts, dispatch, connectors, sprite facts) |
+| POST | `/api/chat` | `{"message": "fly apps"}` | `{reply, trace[], state_changed, state}` |
 | POST | `/api/tasks` | `{"text": "wrap gifts by Dec 30"}` | `{reply, trace[], state}` |
 | POST | `/api/tasks/toggle` | `{"id": 3}` | `{task, state}` |
 | POST | `/api/tasks/delete` | `{"id": 3}` | `{removed, state}` |
@@ -153,7 +190,7 @@ Environment knobs (all optional):
 app/
   server.py          stdlib ThreadingHTTPServer: UI + JSON API (port 8080)
   elf_agent.py       Pip's brain: intent parser, date parsing, tools, dispatch builder
-  elf_connector.py   Sprites connector gateway client (GitHub pulse, connector status)
+  elf_connector.py   Sprites connector gateway client (Fly.io Machines, GitHub, gateway list)
   elf_store.py       atomic JSON state on the durable disk + flock + boot-id tracking
   dispatch_job.py    the scheduled morning job (run by the Sprite automation)
   static/
@@ -162,8 +199,8 @@ app/
     app.js           pixel-elf SVG renderer, rendering, chat, trace, sweater toggle
     favicon.svg
 tests/
-  test_agent.py      20 unittest cases (no network): date parsing, tasks, memory,
-                     connector success/failure, dispatch sections, chat routing
+  test_agent.py      22 unittest cases (no network): date parsing, tasks, memory,
+                     connector success/failure (Fly Machines + GitHub), dispatch sections, chat routing
 scripts/
   sprite_setup.sh    the commands above, in one script
 docs/
@@ -172,11 +209,22 @@ docs/
 
 ---
 
+## Evidence from the live Sprite (2026-12-26, KST)
+
+- Sprite `elf` — Sprites 2, `running`, label `app:elf`, public URL `https://elf-caktm.sprites.app`, spend limit `$1.00` (≈ `$0.01` estimated usage so far).
+- Service `http` — port 8080, `exposure: public`, process `/usr/bin/python3 /home/sprite/elf/app/server.py`.
+- Automation `morning-dispatch` — cron `0 22 * * *` UTC, last run `2026-12-26T08:19:45Z` (manual test) exit 0, next `2026-12-26T22:00:00Z` = 07:00 KST.
+- Connector `Fly.io Machines` (`custom_api`, read-only) — `match: connected`, policy `name_prefix: elf`, gateway call `GET /v1/apps?org_slug=… → 200` from inside the Sprite.
+- Unit tests — 22/22 pass locally and inside the Sprite (`/usr/bin/python3 -m unittest discover -s tests`).
+- No credential strings on the Sprite (`grep` over the app dir is empty; the only auth material is held by Fly.io's connector store).
+
+---
+
 ## Privacy & safety notes
 
-- **No secrets in this repo and none on the Sprite.** `.env`, `data/` and `__pycache__` are git-ignored. The GitHub credential lives only in Fly.io's connector store.
-- **The demo URL is public**, so it shows public data only: a demo List, facts anyone can add, and GitHub's *public* API for the configured handle. Delete the Sprite (`fly sprites destroy -s elf`) to wipe everything, including its disk.
-- **Connector scope is narrow:** the connection's access policy only admits Sprites whose name starts with `elf`. Revoke the OAuth grant any time at GitHub → Settings → Applications → *Sprites by fly.io*.
+- **No secrets in this repo and none on the Sprite.** `.env`, `data/` and `__pycache__` are git-ignored. Connector credentials (the Fly.io Machines read-only org token; the GitHub OAuth token if added) live only in Fly.io's connector store.
+- **The demo URL is public**, so it shows public/demo data only: a demo List, facts anyone can add, and read-only connector calls. Delete the Sprite (`fly sprites destroy -s elf`) to wipe everything, including its disk.
+- **Connector scope is narrow:** the connection's access policy only admits Sprites whose name starts with `elf`. Remove the connection or revoke the GitHub grant any time in the Fly.io dashboard / GitHub settings.
 - **Input bounds:** chat messages ≤ 500 chars, tasks ≤ 200 chars; all rendering uses `textContent` (no HTML injection); state writes are atomic (`os.replace`) and flock-guarded so the server and the automation can share the file.
 - **Costs:** `--max-cpus 2 --max-ram-gb 2 --idle-timeout 2m` keeps the Sprite small and quick to sleep. A sleeping Sprite costs only cold storage; the whole demo fits comfortably inside the Free plan's $1 welcome credit.
 
