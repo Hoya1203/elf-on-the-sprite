@@ -1,0 +1,13 @@
+# runtime state (the Sprite's durable disk holds this, never the repo)
+data/
+*.tmp
+*.corrupt
+
+# local env / secrets (never commit)
+.env
+.env.*
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/

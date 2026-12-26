@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elf on the Sprite — Pip, a tiny personal agent</title>
+  <meta name="description" content="Pip is a personal agent that lives on a Fly.io Sprite: it keeps your list, remembers facts on its own disk, wakes on a schedule to write your daily dispatch, and reaches GitHub through a Sprites connector without holding the key.">
+  <meta name="theme-color" content="#0b2a20">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <div class="pip-frame" id="pipArt" aria-hidden="true"></div>
+        <div class="brand-text">
+          <h1>Elf on the <span>Sprite</span></h1>
+          <p class="tagline">A tiny personal agent that lives on a Fly.io Sprite — keeps your list, remembers on disk, wakes up on a schedule, and reaches GitHub through a Sprites connector.</p>
+        </div>
+      </div>
+      <div class="masthead-actions">
+        <button id="sweaterBtn" class="btn-sweater" type="button" aria-pressed="false" title="Ugliest Sweater Award mode">🎄 Sweater mode</button>
+        <div class="status-chip" id="statusChip" role="status"><span class="dot"></span><span id="statusText">waking Pip…</span></div>
+      </div>
+    </div>
+    <div class="lights" aria-hidden="true">
+      <span style="color:#f0c419">●</span><span style="color:#e04b3c">●</span><span style="color:#3fb15f">●</span><span style="color:#f0c419">●</span><span style="color:#e04b3c">●</span><span style="color:#3fb15f">●</span><span style="color:#f0c419">●</span><span style="color:#e04b3c">●</span><span style="color:#3fb15f">●</span><span style="color:#f0c419">●</span><span style="color:#e04b3c">●</span><span style="color:#3fb15f">●</span>
+    </div>
+  </header>
+
+  <main id="main" class="layout">
+    <section class="col-primary" aria-label="Dispatch and chat">
+      <!-- Today's dispatch -->
+      <article class="card dispatch" id="dispatchCard" aria-labelledby="dispatchTitle">
+        <header class="card-head">
+          <h2 id="dispatchTitle">Today's dispatch</h2>
+          <span class="muted small" id="dispatchMeta">&nbsp;</span>
+        </header>
+        <div id="dispatchBody" class="dispatch-body">
+          <p class="dempty">Waking Pip and looking for today's dispatch…</p>
+        </div>
+        <footer class="card-foot">
+          <button id="dispatchBtn" class="btn primary small" type="button">Build it now</button>
+          <span class="muted small">A Sprite automation wakes Pip at 07:00 KST (22:00 UTC) to write this while you sleep.</span>
+        </footer>
+      </article>
+
+      <!-- Ask Pip -->
+      <article class="card chat" aria-labelledby="chatTitle">
+        <header class="card-head">
+          <h2 id="chatTitle">Ask Pip</h2>
+          <span class="muted small" id="chatMeta">&nbsp;</span>
+        </header>
+        <div id="chatLog" class="chat-log" aria-live="polite"></div>
+        <div class="chips" id="chips" aria-label="Suggested prompts">
+          <button type="button" class="chip" data-msg="build my dispatch">build my dispatch</button>
+          <button type="button" class="chip" data-msg="github pulse">github pulse</button>
+          <button type="button" class="chip" data-msg="what's on my list">what's on my list</button>
+          <button type="button" class="chip" data-msg="remember: I'm in Busan">remember: I'm in Busan</button>
+          <button type="button" class="chip" data-msg="status">status</button>
+          <button type="button" class="chip" data-msg="help">help</button>
+        </div>
+        <form id="chatForm" class="chat-form" autocomplete="off">
+          <label class="sr-only" for="chatInput">Message Pip</label>
+          <input id="chatInput" name="message" type="text" maxlength="500" placeholder="Ask Pip… e.g. add stretch your legs by tomorrow" required>
+          <button type="submit" class="btn primary">Send</button>
+        </form>
+      </article>
+    </section>
+
+    <aside class="col-side" aria-label="List, GitHub and connector">
+      <!-- The List -->
+      <article class="card list-card" aria-labelledby="listTitle">
+        <header class="card-head">
+          <h2 id="listTitle">The List</h2>
+          <span class="muted small" id="listMeta">&nbsp;</span>
+        </header>
+        <form id="taskForm" class="task-form" autocomplete="off">
+          <label class="sr-only" for="taskInput">Add a task</label>
+          <input id="taskInput" type="text" maxlength="200" placeholder="Add something… e.g. wrap gifts by Dec 30">
+          <button type="submit" class="btn">Add</button>
+        </form>
+        <ul id="taskList" class="task-list"></ul>
+      </article>
+
+      <!-- GitHub pulse -->
+      <article class="card gh-card" aria-labelledby="ghTitle">
+        <header class="card-head">
+          <h2 id="ghTitle">GitHub pulse</h2>
+          <span class="badge" id="ghBadge">…</span>
+        </header>
+        <div id="ghBody" class="gh-body"></div>
+      </article>
+
+      <!-- Under the hood -->
+      <article class="card con-card" aria-labelledby="conTitle">
+        <header class="card-head">
+          <h2 id="conTitle">Under the hood</h2>
+        </header>
+        <ul class="facts" id="factsList"></ul>
+        <details class="calls" id="callsDetails">
+          <summary>Recent connector calls (through the Sprites gateway)</summary>
+          <ol id="callLog" class="call-log"></ol>
+        </details>
+      </article>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <p><strong>Pip runs on a Fly.io Sprite</strong> — a hardware-isolated Linux computer with a durable disk. It sleeps when idle and wakes on a request or a schedule, with its files intact. GitHub access goes through a <strong>Sprites connector</strong>: the token stays in Fly.io and never enters the Sprite.</p>
+    <p class="muted">Code: <a href="https://github.com/Hoya1203/elf-on-the-sprite">github.com/Hoya1203/elf-on-the-sprite</a> · Built for Hack-mas 2026 (Fly.io), December 26</p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
