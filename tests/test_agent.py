@@ -41,6 +41,22 @@ class FakeConns:
             "restricted": False, "available": True, "gateway_ok": True,
         }
 
+    def fly_status(self):
+        if getattr(self, "fly", False):
+            return {"connected": True, "provider": "fly_machines",
+                    "gateway": "http://sprite.internal/v1/gateway/custom_api/conn_fly", "read_only": True}
+        return {"connected": False, "provider": "fly_machines", "gateway": None}
+
+    def fly_apps(self):
+        if not getattr(self, "fly", False):
+            return {"ok": False, "connected": False, "error": "not connected", "calls": [], "apps": [], "total_apps": None}
+        return {
+            "ok": True, "connected": True,
+            "gateway": "http://sprite.internal/v1/gateway/custom_api/conn_fly",
+            "apps": [], "total_apps": 0,
+            "calls": [{"method": "GET", "path": "/v1/apps?org_slug=346-test", "status": 200, "ms": 88, "ok": True}],
+        }
+
     def github_pulse(self, handle=None):
         if not self.connected:
             return {"ok": False, "connected": False, "error": "not connected", "calls": [], "items": []}
@@ -183,6 +199,21 @@ class TestConnector(Base):
         r = self.say("status")
         self.assertIn("GitHub connector: connected ✓", r["reply"])
         self.assertIn("http://sprite.internal/v1/gateway/github/conn_test", r["reply"])
+        self.assertIn("Fly.io Machines connector: not connected", r["reply"])
+
+    def test_fly_apps_via_connector(self):
+        conns = FakeConns()
+        conns.fly = True
+        r = self.say("fly apps", conns=conns)
+        self.assertIn("through the Sprites connector gateway", r["reply"])
+        self.assertIn("0 apps in your Fly org", r["reply"])
+        kinds = [s["type"] for s in r["trace"]]
+        self.assertIn("connector", kinds)
+        self.assertEqual(self.store.load()["connector_log"][-1]["status"], 200)
+
+    def test_fly_apps_not_connected(self):
+        r = self.say("fly machines")
+        self.assertIn("isn't connected to this Sprite yet", r["reply"])
 
 
 class TestDispatch(Base):

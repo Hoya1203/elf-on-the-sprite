@@ -66,6 +66,7 @@ def snapshot() -> dict:
     ensure_boot()
     st = store.load()
     gh = conns.github_status()
+    fly = conns.fly_status()
     tasks = st.get("tasks", [])
     open_tasks = [t for t in tasks if not t.get("done")]
     return {
@@ -89,6 +90,7 @@ def snapshot() -> dict:
         "dispatch": st.get("dispatch"),
         "connector": {
             "github": gh,
+            "fly": fly,
             "recent_calls": (st.get("connector_log") or [])[-8:],
         },
         "stats": {

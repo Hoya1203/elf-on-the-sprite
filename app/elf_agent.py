@@ -381,6 +381,11 @@ def status_text(store, conns) -> str:
         lines.append("• GitHub connector: not connected yet — add it in the Fly.io dashboard → Sprites → Connectors.")
         if not gh.get("gateway_ok"):
             lines.append(f"  (gateway unreachable: {gh.get('gateway_error')})")
+    fly = conns.fly_status() if hasattr(conns, "fly_status") else {"connected": False}
+    if fly.get("connected"):
+        lines.append("• Fly.io Machines connector: connected ✓ (read-only) — " + str(fly.get("gateway") or ""))
+    else:
+        lines.append("• Fly.io Machines connector: not connected")
     log = st.get("connector_log") or []
     if log:
         last = log[-1]
@@ -565,6 +570,36 @@ def handle_message(message: str, store, conns, now: datetime | None = None) -> d
             star = f"★{r.get('stars')}" if r.get("stars") is not None else ""
             lang = f" · {r.get('language')}" if r.get("language") else ""
             lines.append(f"· {r.get('name')}{lang} {star} — pushed {r.get('pushed_rel') or 'recently'}")
+        return {"reply": "\n".join(lines), "trace": trace, "state_changed": False}
+
+    # ---- fly machines -------------------------------------------------------
+    if re.search(r"\b(fly apps?|fly machines?|machines|fly\.io apps?|my apps|my machines)\b", low):
+        trace.append({"type": "thought", "text": "Intent: Fly.io Machines via Sprites connector"})
+        fr = conns.fly_apps()
+        for c in fr.get("calls", []):
+            store.log_connector({"ts": now_iso(), "tool": "fly.apps", **c})
+            trace.append({"type": "connector", "text": f"{c['method']} {c['path']} → {c['status']} · {c['ms']} ms"})
+        if not fr.get("connected"):
+            reply = (
+                "The Fly.io Machines connector isn't connected to this Sprite yet.\n"
+                "I reach the Machines API only through the Sprites connector gateway — the org token stays in Fly.io."
+            )
+            return {"reply": reply, "trace": trace, "state_changed": False}
+        if not fr.get("ok"):
+            return {
+                "reply": f"The Fly.io Machines connector is connected, but the gateway call failed: {fr.get('error')}",
+                "trace": trace,
+                "state_changed": False,
+            }
+        apps = fr.get("apps") or []
+        total = fr.get("total_apps")
+        lines = ["Fly.io Machines — read-only, through the Sprites connector gateway (no token on this Sprite):"]
+        if not apps:
+            lines.append("• 0 apps in your Fly org — a clean slate. (I'm not a Machine myself: I live on a Sprite.)")
+        else:
+            lines.append(f"• {total} app(s) in your Fly org:")
+            for a in apps:
+                lines.append(f"  · {a.get('name')} · {a.get('status') or 'unknown'}")
         return {"reply": "\n".join(lines), "trace": trace, "state_changed": False}
 
     # ---- dispatch -----------------------------------------------------------

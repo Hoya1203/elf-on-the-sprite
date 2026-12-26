@@ -202,6 +202,69 @@ class Connectors:
             "setup_hint": "Fly.io dashboard → Sprites → Connectors → Add connector → GitHub",
         }
 
+    # ------------------------------------------------------------------ fly machines
+    def find_fly_machines(self) -> dict | None:
+        """The Fly.io Machines connector is a Custom API connection to api.machines.dev."""
+        gl = self.gateway_list()
+        data = gl.get("data") if isinstance(gl.get("data"), dict) else {}
+        for c in data.get("connections") or []:
+            host = (c.get("upstream_host") or "").lower()
+            name = (c.get("display_name") or "").lower()
+            if c.get("provider") == "custom_api" and ("machines.dev" in host or "machines" in name):
+                base = _connection_base(c)
+                if base:
+                    return {"base": base, "raw": c}
+        return None
+
+    def fly_status(self) -> dict:
+        conn = self.find_fly_machines()
+        if conn:
+            raw = conn.get("raw") or {}
+            return {
+                "connected": True,
+                "provider": "fly_machines",
+                "gateway": conn["base"],
+                "read_only": True,
+                "upstream": raw.get("upstream_host") or "api.machines.dev",
+                "display_name": raw.get("display_name") or "Fly.io Machines",
+            }
+        return {"connected": False, "provider": "fly_machines", "gateway": None}
+
+    def fly_apps(self) -> dict:
+        """List Fly.io apps in the org through the Machines connector gateway."""
+        conn = self.find_fly_machines()
+        calls: list[dict] = []
+        if not conn:
+            return {"ok": False, "connected": False, "error": "Fly.io Machines connector is not connected to this Sprite.", "calls": calls, "apps": [], "total_apps": None}
+        raw = conn.get("raw") or {}
+        test_url = (raw.get("provider_info") or {}).get("test_url") or ""
+        path = "/v1/apps"
+        if test_url:
+            try:
+                from urllib.parse import urlparse
+                u = urlparse(test_url)
+                path = (u.path or "/v1/apps") + (("?" + u.query) if u.query else "")
+            except Exception:
+                path = "/v1/apps"
+        r = _timed_get(conn["base"] + path, timeout=12.0)
+        calls.append({"method": "GET", "path": path, "status": r.get("status"), "ms": r.get("ms"), "ok": r.get("ok")})
+        if not r["ok"]:
+            return {"ok": False, "connected": True, "error": f"Machines API said {r.get('status')}: {r.get('error')}", "calls": calls, "apps": [], "total_apps": None, "gateway": conn["base"]}
+        data = r.get("data") if isinstance(r.get("data"), dict) else {}
+        apps = []
+        for a in (data.get("apps") or [])[:10]:
+            if isinstance(a, dict):
+                apps.append({"name": a.get("name") or a.get("id") or "app", "status": a.get("status"), "organization": a.get("organization")})
+        return {
+            "ok": True,
+            "connected": True,
+            "gateway": conn["base"],
+            "apps": apps,
+            "total_apps": data.get("total_apps", len(apps)),
+            "calls": calls,
+            "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+
     # ------------------------------------------------------------------ github
     def github_pulse(self, handle: str | None = None) -> dict:
         """Recent public GitHub activity, fetched through the connector."""

@@ -331,6 +331,7 @@
   function renderFacts() {
     const s = STATE.sprite || {};
     const gh = (STATE.connector && STATE.connector.github) || {};
+    const fly = (STATE.connector && STATE.connector.fly) || {};
     const facts = STATE.facts || [];
     const ul = els.factsList;
     ul.replaceChildren();
@@ -361,7 +362,21 @@
     if (gh.connected && gh.gateway) {
       const val = el('span');
       val.appendChild(el('code', '', gh.gateway));
-      row('Gateway', val);
+      row('GitHub gateway', val);
+    }
+
+    const flyVal = el('span');
+    if (fly.connected) {
+      flyVal.appendChild(badgeInline('connected ✓', true));
+      flyVal.appendChild(document.createTextNode(' — read-only, token stays in Fly.io'));
+    } else {
+      flyVal.appendChild(badgeInline('not connected', false));
+    }
+    row('Fly.io Machines connector', flyVal);
+    if (fly.connected && fly.gateway) {
+      const val = el('span');
+      val.appendChild(el('code', '', fly.gateway));
+      row('Fly gateway', val);
     }
     row('Little book', `${facts.length} fact(s) remembered`);
     row('Chat turns', String((STATE.stats && STATE.stats.turns) || 0));
@@ -523,11 +538,14 @@
   // ------------------------------------------------------------ init
   function welcomeText() {
     const s = STATE || {};
-    const gh = (s.connector && s.connector.github) || {};
-    const conn = gh.connected
+    const conn = (s.connector && s.connector.github) || {};
+    const fly = (s.connector && s.connector.fly) || {};
+    const bits = [];
+    bits.push(conn.connected
       ? 'GitHub is wired up through a Sprites connector (the token stays in Fly.io, never on my disk).'
-      : 'The GitHub connector is not hooked up to this Sprite yet.';
-    return `Hi, I'm Pip — a tiny elf who lives on this Fly.io Sprite (disk, naps and all). I keep the List, remember facts in my little book, write your daily dispatch, and check GitHub for you. ${conn}\nTry a chip below, or just type a message.`;
+      : 'The GitHub connector is not hooked up to this Sprite yet.');
+    if (fly.connected) bits.push('Fly.io Machines is connected read-only through another Sprites connector.');
+    return `Hi, I'm Pip — a tiny elf who lives on this Fly.io Sprite (disk, naps and all). I keep the List, remember facts in my little book, write your daily dispatch, and check GitHub for you. ${bits.join(' ')}` + '\nTry a chip below, or just type a message.';
   }
 
   async function init() {
