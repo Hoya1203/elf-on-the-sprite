@@ -134,7 +134,7 @@
     els.chatMeta.textContent = `${(STATE.stats && STATE.stats.turns) || 0} turn(s) handled`;
     renderDispatch();
     renderTasks();
-    renderGithub();
+    renderConnectors();
     renderFacts();
   }
 
@@ -274,30 +274,60 @@
   }
 
   // ------------------------------------------------------------ github card
-  function renderGithub() {
-    const st = (STATE.connector && STATE.connector.github) || {};
+  // ------------------------------------------------------------ connectors card
+  function renderConnectors() {
+    const c = STATE.connector || {};
+    const gh = c.github || {};
+    const fly = c.fly || {};
+    const calls = c.recent_calls || [];
     const dgh = STATE.dispatch && STATE.dispatch.github;
     const badge = els.ghBadge;
     const body = els.ghBody;
     body.replaceChildren();
 
-    if (st.connected) { badge.textContent = 'connected ✓'; badge.className = 'badge ok'; }
-    else if (st.restricted) { badge.textContent = 'restricted'; badge.className = 'badge err'; }
-    else { badge.textContent = 'not connected'; badge.className = 'badge off'; }
+    const n = (gh.connected ? 1 : 0) + (fly.connected ? 1 : 0);
+    badge.textContent = n ? `${n} connected ✓` : 'none connected';
+    badge.className = 'badge ' + (n ? 'ok' : 'off');
+
+    // ---- Fly.io Machines (read-only) ----
+    const flyBox = el('div', 'con-block');
+    const flyHead = el('div', 'con-head');
+    flyHead.appendChild(el('strong', '', 'Fly.io Machines'));
+    flyHead.appendChild(el('span', 'badge-inline ' + (fly.connected ? 'ok' : 'off'), fly.connected ? 'connected ✓' : 'not connected'));
+    if (fly.connected) flyHead.appendChild(el('span', 'muted small', 'read-only'));
+    flyBox.appendChild(flyHead);
+    if (fly.connected) {
+      flyBox.appendChild(el('p', 'gh-note', 'The org token lives in Fly.io; Pip calls api.machines.dev through the Sprites connector gateway — nothing to leak on this Sprite.'));
+      const lastFly = [...calls].reverse().find((x) => String(x.path || '').includes('/v1/apps'));
+      if (lastFly) {
+        flyBox.appendChild(el('p', 'gh-note', `Last call: GET ${lastFly.path} → ${lastFly.status} in ${lastFly.ms} ms · ${kstTime(lastFly.ts)} KST`));
+      }
+      flyBox.appendChild(el('p', 'gh-note', 'Ask Pip “fly apps” to list the apps in your Fly org any time.'));
+    } else {
+      flyBox.appendChild(el('p', 'gh-note', 'Not connected. Add it in the Fly.io dashboard → Sprites → Connectors → Fly.io Machines (name prefix “elf”).'));
+    }
+    body.appendChild(flyBox);
+
+    // ---- GitHub ----
+    const ghBox = el('div', 'con-block');
+    const ghHead = el('div', 'con-head');
+    ghHead.appendChild(el('strong', '', 'GitHub'));
+    ghHead.appendChild(el('span', 'badge-inline ' + (gh.connected ? 'ok' : 'off'), gh.connected ? 'connected ✓' : (gh.restricted ? 'restricted' : 'not connected')));
+    ghBox.appendChild(ghHead);
 
     if (dgh && dgh.ok) {
       const prof = dgh.profile || {};
       const who = el('div', 'gh-who');
       who.appendChild(el('strong', '', '@' + (prof.login || dgh.handle || STATE.handle)));
       who.appendChild(el('span', 'muted', `${prof.public_repos ?? '–'} public repos · ${prof.followers ?? 0} followers`));
-      body.appendChild(who);
+      ghBox.appendChild(who);
 
       if ((dgh.items || []).length) {
         const ul = el('ul', 'gh-items');
         for (const it of dgh.items) ul.appendChild(el('li', '', it));
-        body.appendChild(ul);
+        ghBox.appendChild(ul);
       } else {
-        body.appendChild(el('p', 'gh-note', 'No recent public activity.'));
+        ghBox.appendChild(el('p', 'gh-note', 'No recent public activity.'));
       }
       if ((dgh.repos || []).length) {
         const chips = el('div', 'gh-repos');
@@ -308,20 +338,19 @@
           if (r.pushed_rel) bits.push(r.pushed_rel);
           chips.appendChild(el('span', 'repo-chip', bits.join(' · ')));
         }
-        body.appendChild(chips);
+        ghBox.appendChild(chips);
       }
-      const calls = dgh.calls || [];
-      const first = calls[0];
-      const note = el('div', 'gh-note',
+      const first = (dgh.calls || [])[0];
+      ghBox.appendChild(el('p', 'gh-note',
         first
           ? `Fetched through the Sprites connector gateway — GET ${first.path} → ${first.status} in ${first.ms} ms. No GitHub token lives on this Sprite.`
-          : 'Fetched through the Sprites connector gateway. No GitHub token lives on this Sprite.');
-      body.appendChild(note);
-    } else if (st.connected) {
-      body.appendChild(el('p', 'gh-note', 'Connector is connected. Ask Pip for a “github pulse” or build a dispatch to pull fresh activity.'));
+          : 'Fetched through the Sprites connector gateway. No GitHub token lives on this Sprite.'));
+    } else if (gh.connected) {
+      ghBox.appendChild(el('p', 'gh-note', 'Connected. Ask Pip for a “github pulse” or build a dispatch to pull fresh activity.'));
     } else {
-      body.appendChild(el('p', 'gh-note', 'The GitHub connector is not connected to this Sprite yet. Pip never holds a GitHub token — it calls GitHub only through the Sprites connector gateway (Fly.io dashboard → Sprites → Connectors → GitHub → grant the “elf” Sprite).'));
+      ghBox.appendChild(el('p', 'gh-note', 'Not connected to this Sprite yet. The gateway call is already built in: add the GitHub connector in the Fly.io dashboard → Sprites → Connectors → GitHub (name prefix “elf”) and the same code starts using it — still with no token on this Sprite.'));
     }
+    body.appendChild(ghBox);
   }
 
   // ------------------------------------------------------------ under the hood

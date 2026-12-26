@@ -87,10 +87,10 @@
         <ul id="taskList" class="task-list"></ul>
       </article>
 
-      <!-- GitHub pulse -->
+      <!-- Connectors -->
       <article class="card gh-card" aria-labelledby="ghTitle">
         <header class="card-head">
-          <h2 id="ghTitle">GitHub pulse</h2>
+          <h2 id="ghTitle">Connectors</h2>
           <span class="badge" id="ghBadge">…</span>
         </header>
         <div id="ghBody" class="gh-body"></div>
@@ -111,7 +111,7 @@
   </main>
 
   <footer class="foot">
-    <p><strong>Pip runs on a Fly.io Sprite</strong> — a hardware-isolated Linux computer with a durable disk. It sleeps when idle and wakes on a request or a schedule, with its files intact. GitHub access goes through a <strong>Sprites connector</strong>: the token stays in Fly.io and never enters the Sprite.</p>
+    <p><strong>Pip runs on a Fly.io Sprite</strong> — a hardware-isolated Linux computer with a durable disk. It sleeps when idle and wakes on a request or a schedule, with its files intact. External calls go through <strong>Sprites connectors</strong>: the Fly.io Machines connector is live on this Sprite (read-only), and the same gateway is wired for GitHub. Keys stay in Fly.io and never enter the Sprite.</p>
     <p class="muted">Code: <a href="https://github.com/Hoya1203/elf-on-the-sprite">github.com/Hoya1203/elf-on-the-sprite</a> · Built for Hack-mas 2026 (Fly.io), December 26</p>
   </footer>
 

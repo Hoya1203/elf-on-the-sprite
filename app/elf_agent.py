@@ -345,15 +345,15 @@ def dispatch_text(d: dict) -> str:
     if bits:
         lines.append(" · ".join(bits))
     if d["overdue"]:
-        lines.append("Due now: " + " · ".join(f"#{t['id']} {t['text']} ({due_label(t['due'], today)})" for t in d["overdue"]))
+        lines.append("Due now: " + " · ".join(f"#{t['id']} {t['text']} — {due_label(t['due'], today)}" for t in d["overdue"]))
     else:
         lines.append("Due now: nothing overdue ✓")
     if d["today"]:
         lines.append("Today: " + " · ".join(f"#{t['id']} {t['text']}" for t in d["today"]))
     if d["soon"]:
-        lines.append("Next 3 days: " + " · ".join(f"#{t['id']} {t['text']} ({due_label(t['due'], today)})" for t in d["soon"]))
+        lines.append("Next 3 days: " + " · ".join(f"#{t['id']} {t['text']} — {due_label(t['due'], today)}" for t in d["soon"]))
     if d.get("later"):
-        lines.append("Later: " + " · ".join(f"#{t['id']} {t['text']} ({due_label(t['due'], today)})" for t in d["later"][:4]) + (" …" if len(d["later"]) > 4 else ""))
+        lines.append("Later: " + " · ".join(f"#{t['id']} {t['text']} — {due_label(t['due'], today)}" for t in d["later"][:4]) + (" …" if len(d["later"]) > 4 else ""))
     if d["undated"]:
         lines.append(f"Waiting (no date): {len(d['undated'])} → " + " · ".join(f"#{t['id']} {t['text']}" for t in d["undated"][:3]) + (" …" if len(d["undated"]) > 3 else ""))
     gh = d.get("github")

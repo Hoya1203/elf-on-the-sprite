@@ -326,7 +326,10 @@ a { color: var(--pine-soft); }
 .task .del:hover { color: var(--berry); background: var(--berry-soft); }
 .empty-list { color: var(--muted); font-size: .88rem; margin: 10px 0 0; }
 
-/* ------------------------------------------------------------------ github */
+/* ------------------------------------------------------------------ connectors */
+.con-block { margin-top: 14px; padding-top: 14px; border-top: 1px dashed #e6dcc8; }
+.con-block:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.con-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .95rem; margin-bottom: 4px; }
 .badge {
   font-size: .72rem; font-weight: 700; letter-spacing: .04em;
   padding: 3px 9px; border-radius: 999px;
