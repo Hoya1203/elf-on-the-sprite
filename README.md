@@ -7,6 +7,7 @@ Pip keeps your to-do list (**the List**), remembers facts in **the little book**
 | | |
 |---|---|
 | **Live demo** | <https://elf-caktm.sprites.app> |
+| **Demo video** | <https://youtu.be/3sI2-t0fvLA> (1:16, unlisted, with narration) |
 | **Code** | <https://github.com/Hoya1203/elf-on-the-sprite> |
 | **Built for** | [Hack-mas 2026 (Fly.io)](https://fly.io/hackmas/) · Dec 26, 2026 – Jan 1, 2027 |
 | **Hack-mas checklist** | Runs on a Fly.io Sprite (Sprites 2) ✓ · Uses a Sprites connector through the gateway — **Fly.io Machines** (read-only, live on this Sprite) ✓ · a **GitHub** connector path is built in and switches on the moment a GitHub connection is added in the dashboard |
